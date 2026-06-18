@@ -1,5 +1,6 @@
 import csv
 import os
+import sys
 import time
 from datetime import datetime
 import multiprocessing as mp
@@ -7,6 +8,10 @@ import numpy as np
 from SALib.sample import sobol as sobol_sample
 from SALib.analyze import sobol as sobol_analyze
 from tqdm.auto import tqdm
+
+# 将项目根目录加入 Python 搜索路径
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 from experiments.ANOVA_sensitivity_analysis import run_single_simulation
 from src.utils import ERROR_LEVELS
 

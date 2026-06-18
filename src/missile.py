@@ -299,7 +299,7 @@ class Missile(object):
         # 单步仿真结束，检查导弹状态
         self.check_status()
 
-    def update_guidance_info(self, true_target_obj, current_time:float, datalink_package:DataLinkPackage = None):
+    def update_guidance_info(self, true_target_obj, current_time:float, datalink_package:DataLinkPackage | None = None):
         """
         更新制导信息与阶段切换逻辑 (INITIAL -> MID_COURSE -> TERMINAL)
         :param true_target_obj: 真实的仿真目标对象 (用于判断导引头是否能截获)

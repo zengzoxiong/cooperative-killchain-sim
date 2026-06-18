@@ -1,4 +1,5 @@
 import os
+import sys
 import time
 import itertools
 import multiprocessing as mp
@@ -6,6 +7,10 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 from tqdm import tqdm
+
+# 将项目根目录加入 Python 搜索路径
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 from src.utils import ObjectState, Maneuver, DynamicManeuver
 from src.plane import Plane
 from src.missile import Missile
@@ -137,6 +142,7 @@ def run_single_simulation(args):
             launcher.dynamic(Maneuver.UNIFORM_STRAIGHT.value)
             target.dynamic(Maneuver.UNIFORM_STRAIGHT.value)
 
+            assert detector.datalink is not None
             rough_pkg = detector.datalink.get_latest_delayed_info(t)
             if rough_pkg is not None:
                 tgt_state = ObjectState(x=rough_pkg.target_state[0], y=rough_pkg.target_state[1], z=rough_pkg.target_state[2],
@@ -166,12 +172,16 @@ def run_single_simulation(args):
             guider.dynamic(DynamicManeuver.pure_pursuit(guider, target))
             guider.update_datalink(t, target)
 
+            assert guider.datalink is not None
+            datalink_pkg_launch = guider.datalink.get_latest_delayed_info(t)
+            assert datalink_pkg_launch is not None
             if launcher.is_missile_launch(current_time=t,
-                                          datalink_package=guider.datalink.get_latest_delayed_info(t)):
+                                          datalink_package=datalink_pkg_launch):
                 missile = Missile(
                     ObjectState(launcher.x, launcher.y, launcher.z, launcher.v, launcher.theta, launcher.phi),
                     time_step=current_dt)
                 missile.set_sensors(ins_model=INSErrorModel(time_step=current_dt, **missile_ins_params))
+                assert missile.ins_model is not None
                 missile.ins_model.apply_transfer_alignment(launcher.ins_model,
                                                            sigma_omega_deg=align_err_deg)
                 kill_chain_state = "ENGAGE"
@@ -182,8 +192,12 @@ def run_single_simulation(args):
             guider.dynamic(DynamicManeuver.pure_pursuit(guider, target))
             guider.update_datalink(t, target)
 
+            assert missile is not None
+            assert guider.datalink is not None
+            datalink_pkg = guider.datalink.get_latest_delayed_info(t)
+            assert datalink_pkg is not None
             missile.update_guidance_info(true_target_obj=target, current_time=t,
-                                         datalink_package=guider.datalink.get_latest_delayed_info(t))
+                                         datalink_package=datalink_pkg)
             missile.dynamic()
 
             if missile.guidance_phase == "TERMINAL" or missile.status in ["HIT", "MISS_FOV", "MISS_ENERGY", "CRASH"]:

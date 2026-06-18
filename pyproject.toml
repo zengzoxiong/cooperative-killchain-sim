@@ -3,9 +3,9 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "npu-cooperative-guidance"
+name = "cooperative-killchain-sim"
 version = "1.0.0"
-description = "编队协同空战杀伤链精度评估系统"
+description = "Monte Carlo precision evaluation and error allocation for cooperative air-combat kill chains"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
@@ -19,6 +19,7 @@ dependencies = [
     "SALib",
     "tqdm",
     "openpyxl",
+    "pymoo",
 ]
 
 [tool.setuptools.packages.find]

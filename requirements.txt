@@ -6,3 +6,4 @@ seaborn
 SALib
 tqdm
 openpyxl
+pymoo

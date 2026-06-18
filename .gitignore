@@ -34,9 +34,13 @@ desktop.ini
 *.log
 
 # Experiment results (large files)
+*_results/
+*_experiment_results/
 GUI_experiment_results/
 ANOVA_experiment_results/
-experiment_results/
+Sobol_experiment_results/
+PSO_experiment_results/
+ErrorAllocation_results/
 draw_results/
 pool_error.log
 

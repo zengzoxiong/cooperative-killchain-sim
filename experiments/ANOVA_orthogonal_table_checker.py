@@ -50,12 +50,12 @@ def print_orthogonal_table_summary(arr, level=4):
     print("\n【两列正交性检查】")
     is_orthogonal, not_orthogonal_pairs = check_pairwise_orthogonality(arr, level)
     for col1, col2, comb, count in not_orthogonal_pairs:
-        print(f"❌ 列 {col1} & 列 {col2} 不正交: {comb} 出现 {count} 次")
+        print(f"[X] 列 {col1} & 列 {col2} 不正交: {comb} 出现 {count} 次")
     print("\n最终结论：")
     if is_orthogonal:
-        print("✅ 该矩阵是正交表（两列完全正交）")
+        print("[OK] 该矩阵是正交表（两列完全正交）")
     else:
-        print("❌ 该矩阵不是正交表")
+        print("[X] 该矩阵不是正交表")
 
 if __name__ == "__main__":
     # 测试正交表

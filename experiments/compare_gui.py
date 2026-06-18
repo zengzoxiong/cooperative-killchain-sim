@@ -1,15 +1,21 @@
 ﻿import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 import numpy as np
+import sys
 import threading
 import time
 import multiprocessing as mp
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
 import matplotlib.pyplot as plt
+from matplotlib.patches import Circle
 import seaborn as sns
 from datetime import datetime
 import os
+
+# 将项目根目录加入 Python 搜索路径
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 from src.utils import ObjectState, Maneuver, DynamicManeuver
 from src.plane import Plane
 from src.missile import Missile
@@ -125,6 +131,7 @@ def run_single_simulation(args:tuple):
             launcher.dynamic(Maneuver.UNIFORM_STRAIGHT.value)
             target.dynamic(Maneuver.UNIFORM_STRAIGHT.value)
 
+            assert detector.datalink is not None
             rough_pkg = detector.datalink.get_latest_delayed_info(t)
             if rough_pkg is not None:
                 tgt_state = ObjectState(x=rough_pkg.target_state[0], y=rough_pkg.target_state[1], z=rough_pkg.target_state[2],
@@ -156,12 +163,16 @@ def run_single_simulation(args:tuple):
             guider.update_datalink(t, target)
 
             # 判定是否发射导弹
+            assert guider.datalink is not None
+            datalink_pkg_launch = guider.datalink.get_latest_delayed_info(t)
+            assert datalink_pkg_launch is not None
             if launcher.is_missile_launch(current_time=t,
-                                          datalink_package=guider.datalink.get_latest_delayed_info(t)):
+                                          datalink_package=datalink_pkg_launch):
                 missile = Missile(
                     ObjectState(launcher.x, launcher.y, launcher.z, launcher.v, launcher.theta, launcher.phi),
                     time_step=current_dt)
                 missile.set_sensors(ins_model=INSErrorModel(time_step=current_dt, **missile_ins_params))
+                assert missile.ins_model is not None
                 missile.ins_model.apply_transfer_alignment(launcher.ins_model,
                                                            sigma_omega_deg=p["【误差因素】导弹初始传递对准_失准角 σ_align(角分)"] / 60.0)
                 kill_chain_state = "ENGAGE"
@@ -176,8 +187,12 @@ def run_single_simulation(args:tuple):
             guider.dynamic(DynamicManeuver.pure_pursuit(guider, target))  # 制导机仍然执行纯追踪以保持对目标的跟踪
             guider.update_datalink(t, target)
 
+            assert missile is not None
+            assert guider.datalink is not None
+            datalink_pkg = guider.datalink.get_latest_delayed_info(t)
+            assert datalink_pkg is not None
             missile.update_guidance_info(true_target_obj=target, current_time=t,
-                                         datalink_package=guider.datalink.get_latest_delayed_info(t))
+                                         datalink_package=datalink_pkg)
             missile.dynamic()
 
             if missile.guidance_phase != "TERMINAL":
@@ -360,6 +375,7 @@ def run_single_simulation_single_aircraft(args: tuple):
             detector.dynamic(Maneuver.UNIFORM_STRAIGHT.value)
             target.dynamic(Maneuver.UNIFORM_STRAIGHT.value)
 
+            assert detector.datalink is not None
             rough_pkg = detector.datalink.get_latest_delayed_info(t)
             if rough_pkg is not None:
                 tgt_state = ObjectState(x=rough_pkg.target_state[0], y=rough_pkg.target_state[1],
@@ -391,12 +407,16 @@ def run_single_simulation_single_aircraft(args: tuple):
             copy_guider_to_launcher()
             guider.update_datalink(t, target)
 
+            assert guider.datalink is not None
+            datalink_pkg_launch = guider.datalink.get_latest_delayed_info(t)
+            assert datalink_pkg_launch is not None
             if launcher.is_missile_launch(current_time=t,
-                                          datalink_package=guider.datalink.get_latest_delayed_info(t)):
+                                          datalink_package=datalink_pkg_launch):
                 missile = Missile(
                     ObjectState(launcher.x, launcher.y, launcher.z, launcher.v, launcher.theta, launcher.phi),
                     time_step=current_dt)
                 missile.set_sensors(ins_model=INSErrorModel(time_step=current_dt, **missile_ins_params))
+                assert missile.ins_model is not None
                 missile.ins_model.apply_transfer_alignment(launcher.ins_model,
                                                            sigma_omega_deg=p["【误差因素】导弹初始传递对准_失准角 σ_align(角分)"] / 60.0)
                 kill_chain_state = "ENGAGE"
@@ -408,8 +428,12 @@ def run_single_simulation_single_aircraft(args: tuple):
             copy_guider_to_launcher()
             guider.update_datalink(t, target)
 
+            assert missile is not None
+            assert guider.datalink is not None
+            datalink_pkg = guider.datalink.get_latest_delayed_info(t)
+            assert datalink_pkg is not None
             missile.update_guidance_info(true_target_obj=target, current_time=t,
-                                         datalink_package=guider.datalink.get_latest_delayed_info(t))
+                                         datalink_package=datalink_pkg)
             missile.dynamic()
 
             if missile.guidance_phase != "TERMINAL":
@@ -1106,7 +1130,7 @@ class PrecisionEvalApp:
                             marker='x', label=f"截获失败", zorder=4)
 
         # 绘制理论截获圆
-        circle = plt.Circle((0, 0), capture_radius, color='green', fill=False,
+        circle = Circle((0, 0), capture_radius, color='green', fill=False,
                             linestyle='--', linewidth=1.5, label=f"导引头视场 FOV", zorder=2)
         self.ax.add_artist(circle)
 
@@ -1115,7 +1139,7 @@ class PrecisionEvalApp:
             mean_y, mean_z = np.mean(daz), np.mean(del_arr)
             std_eff = np.sqrt((np.std(daz)**2 + np.std(del_arr)**2) / 2.0)
             r_3sigma = 3 * std_eff
-            circle3s = plt.Circle((mean_y, mean_z), r_3sigma, color='orange', fill=False,
+            circle3s = Circle((mean_y, mean_z), r_3sigma, color='orange', fill=False,
                             linestyle='--', linewidth=2.0, label=f"3σ误差范围", zorder=6)
             self.ax.add_artist(circle3s)
             self.ax.scatter([mean_y], [mean_z], color='orange', marker='+', s=100, label="误差均值中心", zorder=6)
@@ -1162,7 +1186,7 @@ class PrecisionEvalApp:
                             marker='x', label=f"截获失败点", zorder=4)
 
         # 绘制理论截获圆
-        circle = plt.Circle((0, 0), capture_radius, color='green', fill=False,
+        circle = Circle((0, 0), capture_radius, color='green', fill=False,
                             linestyle='--', linewidth=1.5, label=f"导引头理论截获范围", zorder=2)
         self.ax.add_artist(circle)
 
@@ -1171,7 +1195,7 @@ class PrecisionEvalApp:
             mean_y, mean_z = np.mean(dy), np.mean(dz)
             std_eff = np.sqrt((np.std(dy)**2 + np.std(dz)**2) / 2.0)
             r_3sigma = 3 * std_eff
-            circle3s = plt.Circle((mean_y, mean_z), r_3sigma, color='orange', fill=False,
+            circle3s = Circle((mean_y, mean_z), r_3sigma, color='orange', fill=False,
                             linestyle='--', linewidth=2.0, label=f"3σ误差范围", zorder=6)
             self.ax.add_artist(circle3s)
             self.ax.scatter([mean_y], [mean_z], color='orange', marker='+', s=100, label="误差均值中心", zorder=6)

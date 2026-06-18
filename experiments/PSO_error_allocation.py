@@ -1,4 +1,5 @@
 ﻿import os
+import sys
 import csv
 import time
 from datetime import datetime
@@ -9,7 +10,11 @@ from pymoo.core.problem import Problem
 from pymoo.algorithms.soo.nonconvex.pso import PSO
 from pymoo.optimize import minimize
 from pymoo.core.callback import Callback
-from pymoo.operators.sampling.rnd import FloatRandomSampling
+from pymoo.operators.sampling.lhs import LHS
+
+# 将项目根目录加入 Python 搜索路径
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 from src.precision_eval_gui import run_single_simulation
 
 # ================= 1. 优化参数与边界配置 =================
@@ -68,29 +73,29 @@ def calculate_cost_11(x):
 
 def map_11var_to_dict(x):
     return {
-        # 【优化变量部分】
-        "【误差源A/B】制导机雷达精度_测角误差 σ_az(°)": x[0],
-        "【误差源C】机载惯导精度_初始对准位置标准差 σ(m)": x[1],
-        "【误差源C】机载惯导精度_初始对准速度标准差 σ(m/s)": x[2],
-        "【误差源C】机载惯导精度_初始对准姿态标准差 σ(°)": x[3],
-        "【误差源C】机载惯导精度_加速度计零偏(m/s²)": x[4],
-        "【误差源C】机载惯导精度_加速度计标度因数误差(ppm)": x[5],
-        "【误差源C】机载惯导精度_陀螺仪常值漂移(°/s)": x[6],
-        "【误差源C】机载惯导精度_陀螺仪标度因数误差(ppm)": x[7],
+        # 【优化变量部分】（键名须与 precision_eval_gui.run_single_simulation 一致）
+        "【误差因素】制导机雷达精度_测角误差 σ_az(°)": x[0],
+        "【误差因素】机载惯导精度_初始对准位置标准差 σ(m)": x[1],
+        "【误差因素】机载惯导精度_初始对准速度标准差 σ(m/s)": x[2],
+        "【误差因素】机载惯导精度_初始对准姿态标准差 σ(°)": x[3],
+        "【误差因素】机载惯导精度_加速度计常值漂移(m/s²)": x[4],
+        "【误差因素】机载惯导精度_加速度计标度因数误差(ppm)": x[5],
+        "【误差因素】机载惯导精度_陀螺仪常值漂移(°/s)": x[6],
+        "【误差因素】机载惯导精度_陀螺仪标度因数误差(ppm)": x[7],
         "【初始态势参数】无人机(制导)_X(m)": x[8],
         "【初始态势参数】无人机(制导)_Y(m)": x[9],
-        "【误差源F】数据链性能_通信时延 Delay(s)": x[10],
+        "【误差因素】数据链性能_数据链通信时延 Delay(s)": x[10],
 
         # 固定参数部分
-        "【误差源A/B】制导机雷达精度_测距误差 σ_r(m)": 150,
-        "【误差源C】机载惯导精度_加速度计噪声(m/s²)": 0.0001,
-        "【误差源C】机载惯导精度_陀螺仪噪声(°/s)": 0.0001,
-        "【误差源D】弹载惯导精度_加速度计零偏(m/s²)": 0.01,
-        "【误差源D】弹载惯导精度_加速度计噪声(m/s²)": 0.01,
-        "【误差源D】弹载惯导精度_加速度计标度因数误差(ppm)": 1000.0,
-        "【误差源D】弹载惯导精度_陀螺仪常值漂移(°/s)": 0.005,
-        "【误差源D】弹载惯导精度_陀螺仪噪声(°/s)": 0.005,
-        "【误差源D】弹载惯导精度_陀螺仪标度因数误差(ppm)": 1000.0,
+        "【误差因素】制导机雷达精度_测距误差 σ_r(m)": 150,
+        "【误差因素】机载惯导精度_加速度计噪声(m/s²)": 0.0001,
+        "【误差因素】机载惯导精度_陀螺仪噪声(°/s)": 0.0001,
+        "【误差因素】弹载惯导精度_加速度计常值漂移(m/s²)": 0.01,
+        "【误差因素】弹载惯导精度_加速度计噪声(m/s²)": 0.01,
+        "【误差因素】弹载惯导精度_加速度计标度因数误差(ppm)": 1000.0,
+        "【误差因素】弹载惯导精度_陀螺仪常值漂移(°/s)": 0.005,
+        "【误差因素】弹载惯导精度_陀螺仪噪声(°/s)": 0.005,
+        "【误差因素】弹载惯导精度_陀螺仪标度因数误差(ppm)": 1000.0,
 
         "【初始态势参数】无人机(制导)_Z(m)": -10000.0,
         "【初始态势参数】无人机(制导)_V(m/s)": 200.0,
@@ -108,7 +113,8 @@ def map_11var_to_dict(x):
         "【初始态势参数】敌机(目标)_V(m/s)": 250.0,
         "【初始态势参数】敌机(目标)_Theta(°)": 0.0,
         "【初始态势参数】敌机(目标)_Phi(°)": -30.0,
-        "【误差源G】导弹初始传递对准_失准角 σ_align(角分)": 15.0,
+        "【误差因素】导弹初始传递对准_失准角 σ_align(角分)": 15.0,
+        "【误差因素】数据链性能_数据链更新周期 D(s)": 0.5,
         "【仿真控制参数】_仿真步长": dt,
     }
 
@@ -250,7 +256,7 @@ if __name__ == "__main__":
     mp.freeze_support()
 
     problem = HighDimAllocationProblem()
-    algorithm = PSO(pop_size=pop_size, sampling=FloatRandomSampling())
+    algorithm = PSO(pop_size=pop_size, sampling=LHS())
     callback = OptimizationTrackingCallback(RESULTS_DIR, TIMESTAMP)
 
     print(f"开始优化任务，记录文件: {callback.csv_path}")
@@ -259,7 +265,7 @@ if __name__ == "__main__":
     if len(callback.history) > 0:
         plot_results(callback.history, RESULTS_DIR, TIMESTAMP)
 
-    if res.X is not None:
+    if res.X is not None and res.F is not None and res.G is not None:
         print("\n优化结束！最优参数已保存至CSV并打印如下：")
         for n, v in zip(VAR_NAMES, res.X):
             print(f"  {n}: {v:.6f}")

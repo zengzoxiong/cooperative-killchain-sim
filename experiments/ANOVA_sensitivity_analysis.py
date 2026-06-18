@@ -1,12 +1,16 @@
 import numpy as np
 import os
+import sys
 import time
 import csv
 import multiprocessing as mp
 import matplotlib.pyplot as plt
-import sys
 from datetime import datetime
 from tqdm import tqdm
+
+# 将项目根目录加入 Python 搜索路径
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 from src.plane import Plane
 from src.missile import Missile
 from src.sensors import INSErrorModel, RadarErrorModel
@@ -135,6 +139,7 @@ def run_single_simulation(params_tuple, dt = 0.02, is_test = False, seed=None, r
             target.dynamic(Maneuver.UNIFORM_STRAIGHT.value)
 
             # 从预警机数据链获取最新推送的粗略坐标
+            assert detector.datalink is not None
             rough_pkg = detector.datalink.get_latest_delayed_info(t)
             if rough_pkg is not None:
                 tgt_x = rough_pkg.target_state[0]
@@ -177,11 +182,17 @@ def run_single_simulation(params_tuple, dt = 0.02, is_test = False, seed=None, r
             guider.update_datalink(t, target)
 
             # T - Target: 判定是否满足发射条件
-            if launcher.is_missile_launch(current_time=t, datalink_package=guider.datalink.get_latest_delayed_info(t)):
+            assert guider.datalink is not None
+            datalink_pkg_launch = guider.datalink.get_latest_delayed_info(t)
+            if datalink_pkg_launch is None:
+                t += current_dt
+                continue
+            if launcher.is_missile_launch(current_time=t, datalink_package=datalink_pkg_launch):
                 missile = Missile(
                     ObjectState(launcher.x, launcher.y, launcher.z, launcher.v, launcher.theta, launcher.phi),
                     time_step=current_dt)
                 missile.set_sensors(ins_model=INSErrorModel(time_step=current_dt, **missile_ins))
+                assert missile.ins_model is not None
                 missile.ins_model.apply_transfer_alignment(launcher.ins_model, sigma_omega_deg=align_err)
                 kill_chain_state = "ENGAGE"
                 t_engage = t
@@ -197,8 +208,11 @@ def run_single_simulation(params_tuple, dt = 0.02, is_test = False, seed=None, r
             guider.dynamic(track_control)
             guider.update_datalink(t, target)
 
+            assert missile is not None
+            assert guider.datalink is not None
+            datalink_pkg = guider.datalink.get_latest_delayed_info(t)
             missile.update_guidance_info(true_target_obj=target, current_time=t,
-                                         datalink_package=guider.datalink.get_latest_delayed_info(t))
+                                         datalink_package=datalink_pkg)
             missile.dynamic()
 
             if missile.guidance_phase == "TERMINAL":
@@ -289,12 +303,12 @@ def run_test_shot():
         if len(x) > 0:
             # 绘制起点：仅第一个物体设置图例标签
             start_label = "起点" if not start_label_added_1 else ""
-            ax1.scatter([x[0]], [y[0]], [z[0]], color="black", marker="o", s=60, label=start_label)
+            ax1.scatter([x[0]], [y[0]], [z[0]], color="black", marker="o", s=60, label=start_label)  # type: ignore
             start_label_added_1 = True
 
             # 绘制终点：仅第一个物体设置图例标签
             end_label = "终点" if not end_label_added_1 else ""
-            ax1.scatter([x[-1]], [y[-1]], [z[-1]], color="green", marker="o", s=60, label=end_label)
+            ax1.scatter([x[-1]], [y[-1]], [z[-1]], color="green", marker="o", s=60, label=end_label)  # type: ignore
             end_label_added_1 = True
 
     # 导弹末端视场锥体
