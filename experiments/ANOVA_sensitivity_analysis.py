@@ -7,10 +7,10 @@ import matplotlib.pyplot as plt
 import sys
 from datetime import datetime
 from tqdm import tqdm
-from plane import Plane
-from missile import Missile
-from sensors import INSErrorModel, RadarErrorModel
-from utils import ObjectState, Maneuver, DynamicManeuver, ERROR_LEVELS
+from src.plane import Plane
+from src.missile import Missile
+from src.sensors import INSErrorModel, RadarErrorModel
+from src.utils import ObjectState, Maneuver, DynamicManeuver, ERROR_LEVELS
 
 # 设置中文字体
 plt.rcParams['font.sans-serif'] = ['SimHei', 'Microsoft YaHei']
@@ -52,13 +52,14 @@ def generate_ideal_zero_params(base_params):
     return ideal
 
 
-def run_single_simulation(params_tuple, dt = 0.02, is_test = False, seed=None):
+def run_single_simulation(params_tuple, dt = 0.02, is_test = False, seed=None, record_traj=False):
     """
     单次仿真执行器
     :param params_tuple: (radar_params, guider_ins, launcher_ins, missile_ins, geometry_params, delay_time, align_err)
     :param dt: 仿真积分步长 (s)
     :param is_test: 若为 True，则关闭所有误差源，并返回轨迹点数据用于绘图
     :param seed: 随机种子
+    :param record_traj: 是否记录轨迹数据
     """
     if seed is not None:
         np.random.seed(int(seed))
@@ -106,8 +107,8 @@ def run_single_simulation(params_tuple, dt = 0.02, is_test = False, seed=None):
                          radar_model=RadarErrorModel(**radar_params))
     launcher.set_sensors(ins_model=INSErrorModel(time_step=current_dt, **plane_ins))
 
-    # 轨迹记录 (仅供试射使用)
-    traj_data = {"target_x": [], "target_y": [], "target_z": [],
+    # 轨迹记录
+    traj_data = {"time": [], "target_x": [], "target_y": [], "target_z": [],
                  "missile_x": [], "missile_y": [], "missile_z": [],
                  "guider_x": [], "guider_y": [], "guider_z": [],
                  "launcher_x": [], "launcher_y": [], "launcher_z": [],
@@ -209,7 +210,8 @@ def run_single_simulation(params_tuple, dt = 0.02, is_test = False, seed=None):
         t += current_dt
 
         # 记录轨迹（所有对象）
-        if is_test:
+        if is_test or record_traj:
+            traj_data["time"].append(t)
             traj_data["target_x"].append(target.x)
             traj_data["target_y"].append(target.y)
             traj_data["target_z"].append(-target.z)
@@ -234,7 +236,7 @@ def run_single_simulation(params_tuple, dt = 0.02, is_test = False, seed=None):
             if missile.status in ["HIT", "MISS_FOV", "MISS_ENERGY", "CRASH"]:
                 break
 
-    if is_test:
+    if is_test or record_traj:
         return acquired, traj_data, t, missile
     return 1 if acquired else 0
 
@@ -259,41 +261,41 @@ def run_test_shot():
 
     print(f">> 试射成功！耗时{t_sum:.2f}s。正在生成轨迹图...")
 
-    # 绘制三维轨迹
-    fig = plt.figure(figsize=(10, 8))
-    ax = fig.add_subplot(111, projection='3d')
+    # 1. 绘制三维轨迹图
+    fig1 = plt.figure(figsize=(10, 8))
+    ax1 = fig1.add_subplot(111, projection='3d')
 
     # 轨迹线
-    ax.plot(traj_data["target_x"], traj_data["target_y"], traj_data["target_z"], label="目标飞行轨迹", color="red")
-    ax.plot(traj_data["missile_x"], traj_data["missile_y"], traj_data["missile_z"], label="导弹飞行轨迹", color="blue")
-    ax.plot(traj_data["guider_x"], traj_data["guider_y"], traj_data["guider_z"], label="前置无人机(制导)轨迹", color="purple")
-    ax.plot(traj_data["launcher_x"], traj_data["launcher_y"], traj_data["launcher_z"], label="发射机轨迹", color="orange")
-    # ax.plot(traj_data["detector_x"], traj_data["detector_y"], traj_data["detector_z"], label="预警机轨迹", color="green", linestyle="--")
+    ax1.plot(traj_data["target_x"], traj_data["target_y"], traj_data["target_z"], label="目标飞行轨迹", color="red")
+    ax1.plot(traj_data["missile_x"], traj_data["missile_y"], traj_data["missile_z"], label="导弹飞行轨迹", color="blue")
+    ax1.plot(traj_data["guider_x"], traj_data["guider_y"], traj_data["guider_z"], label="前置无人机(制导)轨迹", color="purple")
+    ax1.plot(traj_data["launcher_x"], traj_data["launcher_y"], traj_data["launcher_z"], label="发射机轨迹", color="orange")
+    ax1.plot(traj_data["detector_x"], traj_data["detector_y"], traj_data["detector_z"], label="预警机轨迹", color="green", linestyle="--")
 
     # 用于记录是否已添加过起点/终点图例
-    start_label_added = False
-    end_label_added = False
+    start_label_added_1 = False
+    end_label_added_1 = False
 
     for name, color, label in [
         ("target", "red", "目标"),
         ("missile", "blue", "导弹"),
         ("guider", "purple", "前置无人机(制导)"),
         ("launcher", "orange", "发射机"),
-        # ("detector", "green", "预警机(探测)")
+        ("detector", "green", "预警机(探测)")
     ]:
         x = traj_data[f"{name}_x"]
         y = traj_data[f"{name}_y"]
         z = traj_data[f"{name}_z"]
         if len(x) > 0:
             # 绘制起点：仅第一个物体设置图例标签
-            start_label = "起点" if not start_label_added else ""
-            ax.scatter([x[0]], [y[0]], [z[0]], color="black", marker="o", s=60, label=start_label)
-            start_label_added = True
+            start_label = "起点" if not start_label_added_1 else ""
+            ax1.scatter([x[0]], [y[0]], [z[0]], color="black", marker="o", s=60, label=start_label)
+            start_label_added_1 = True
 
             # 绘制终点：仅第一个物体设置图例标签
-            end_label = "终点" if not end_label_added else ""
-            ax.scatter([x[-1]], [y[-1]], [z[-1]], color="green", marker="o", s=60, label=end_label)
-            end_label_added = True
+            end_label = "终点" if not end_label_added_1 else ""
+            ax1.scatter([x[-1]], [y[-1]], [z[-1]], color="green", marker="o", s=60, label=end_label)
+            end_label_added_1 = True
 
     # 导弹末端视场锥体
     if len(traj_data["missile_x"]) > 0:
@@ -301,24 +303,69 @@ def run_test_shot():
         missile_vel_vec = [final_missile.v * np.cos(final_missile.theta) * np.cos(final_missile.phi),
                            final_missile.v * np.cos(final_missile.theta) * np.sin(final_missile.phi),
                            final_missile.v * np.sin(final_missile.theta)]
-        draw_seeker_cone(ax, np.array([mx_end, my_end, mz_end]), missile_vel_vec, fov_deg=3, length=6000)
+        draw_seeker_cone(ax1, np.array([mx_end, my_end, mz_end]), missile_vel_vec, fov_deg=3, length=6000)
 
-    ax.set_xlabel('X 轴 (m)')
-    ax.set_ylabel('Y 轴 (m)')
-    ax.set_zlabel('Z 轴 (m)')
-    ax.set_title(f'理想试射三维弹道及末制导截获视场\n(耗时{t_sum:.2f}s)')
-    ax.set_zlim(8000, 12000)
-    handles, labels = ax.get_legend_handles_labels()
+    ax1.set_xlabel('X 轴 (m)')
+    ax1.set_ylabel('Y 轴 (m)')
+    ax1.set_zlabel('Z 轴 (m)')
+    ax1.set_zlim(8000, 12000)
+    ax1.set_title(f'理想三维弹道及末制导截获视场')
+    handles, labels = ax1.get_legend_handles_labels()
     # 去重图例
     by_label = dict(zip(labels, handles))
-    ax.legend(by_label.values(), by_label.keys())
+    ax1.legend(by_label.values(), by_label.keys(), loc='upper left')
+
+
+    # 2. 绘制俯视图
+    fig2 = plt.figure(figsize=(10, 5))
+
+    # 轨迹线
+    ax2 = fig2.add_subplot(111)
+    ax2.plot(traj_data["target_x"], traj_data["target_y"], label="目标飞行轨迹", color="red")
+    ax2.plot(traj_data["missile_x"], traj_data["missile_y"], label="导弹飞行轨迹", color="blue")
+    ax2.plot(traj_data["guider_x"], traj_data["guider_y"], label="前置无人机(制导)轨迹", color="purple")
+    ax2.plot(traj_data["launcher_x"], traj_data["launcher_y"], label="发射机轨迹", color="orange")
+    ax2.plot(traj_data["detector_x"], traj_data["detector_y"], label="预警机轨迹", color="green", linestyle="--")
+
+    start_label_added_2 = False
+    end_label_added_2 = False
+
+    for name, color, label in [
+        ("target", "red", "目标"),
+        ("missile", "blue", "导弹"),
+        ("guider", "purple", "前置无人机(制导)"),
+        ("launcher", "orange", "发射机"),
+        ("detector", "green", "预警机(探测)")
+    ]:
+        x = traj_data[f"{name}_x"]
+        y = traj_data[f"{name}_y"]
+        if len(x) > 0:
+            start_label = "起点" if not start_label_added_2 else ""
+            ax2.scatter([x[0]], [y[0]], color="black", marker="o", s=60, label=start_label)
+            start_label_added_2 = True
+
+            end_label = "终点" if not end_label_added_2 else ""
+            ax2.scatter([x[-1]], [y[-1]], color="green", marker="o", s=60, label=end_label)
+            end_label_added_2 = True
+
+    ax2.set_xlabel('X 轴 (m)')
+    ax2.set_ylabel('Y 轴 (m)')
+    handles2, labels2 = ax2.get_legend_handles_labels()
+    by_label2 = dict(zip(labels2, handles2))
+    ax2.legend(by_label2.values(), by_label2.keys(), loc='upper left')
+    ax2.grid(True, linestyle=':', alpha=0.6)
+    ax2.axis('auto')  # 改为自动调节比例，避免因 x 轴跨度大导致 Y 轴上下留白过多
+    ax2.set_title(f'理想弹道平面俯视图')
 
     ts_str = datetime.now().strftime("%Y%m%d_%H%M%S")
-    pic_name = f"experiment_results/test_shot_{ts_str}.png"
-    # plt.show()
-    plt.savefig(pic_name, dpi=300)
-    plt.close()
-    print(f">> 试射轨迹图已保存至: {pic_name}\n")
+    pic_name_3d = f"ANOVA_experiment_results/test_shot_3d_{ts_str}.png"
+    pic_name_2d = f"ANOVA_experiment_results/test_shot_2d_{ts_str}.png"
+    
+    fig1.savefig(pic_name_3d, dpi=1000)
+    fig2.savefig(pic_name_2d, dpi=1000)
+    plt.close(fig1)
+    plt.close(fig2)
+    print(f">> 试射轨迹图已分别保存至:\n   {pic_name_3d}\n   {pic_name_2d}\n")
     return True
 
 
@@ -454,18 +501,103 @@ def draw_seeker_cone(ax, apex, velocity_vector, fov_deg=Missile.fov_max_deg, len
     ax.plot(base_points[:, 0], base_points[:, 1], base_points[:, 2], color='orange', alpha=0.5)
 
 
+def draw_initial_situation_2d(guider_x=10000, guider_y=10000):
+    """
+    绘制编队协同作战二维初始态势图
+    """
+    fig, ax = plt.subplots(figsize=(12, 6))
+
+    # 各平台初始状态
+    platforms = {
+        "Target(目标)": {"x": 30000, "y": 20000, "z": -10000, "v": 250, "phi": -np.pi/6, "theta": 0, "color": "red", "label_offset": (-20000, -2000), "va": "bottom", "ha": "center"},
+        "Detector(预警机)": {"x": -100000, "y": 0, "z": -10000, "v": 200, "phi": 0, "theta": 0, "color": "green", "label_offset": (10000, 2000), "va": "bottom", "ha": "center"},
+        "Launcher(发射机)": {"x": 0, "y": 0, "z": -10000, "v": 300, "phi": 0, "theta": 0, "color": "orange", "label_offset": (-15000, 2000), "va": "top", "ha": "center"},
+        "Guider(制导机)": {"x": guider_x, "y": guider_y, "z": -10000, "v": 200, "phi": 0, "theta": 0, "color": "purple", "label_offset": (-12000, 1200), "va": "bottom", "ha": "center"}
+    }
+
+    # 绘制各平台的位置、速度矢量和文本说明
+    scale = 30  # 速度矢量长度的缩放因子，使箭头在图中可见
+    for name, p in platforms.items():
+        # 绘制位置点
+        ax.plot(p["x"], p["y"], marker='o', color=p["color"], markersize=8, label=name.split('(')[0])
+
+        # 标注名称、坐标、航向
+        label_text = (f"【{name.split('(')[-1].strip(')')}】\n"
+                      f"坐标:({p['x']}, {p['y']}, {p['z']})\n"
+                      f"v={p['v']}m/s | 航向:{np.degrees(p['phi']):.1f}°")
+        bbox_props = dict(boxstyle="round,pad=0.4", fc="white", ec=p["color"], lw=1.2, alpha=0.9)
+
+        # 应用独立设置的标注位置偏移和对齐方式
+        lx = p["x"] + p["label_offset"][0]
+        ly = p["y"] + p["label_offset"][1]
+        ax.text(lx, ly, label_text, fontsize=9, ha=p["ha"], va=p["va"], color="black", bbox=bbox_props, zorder=5)
+
+        # 绘制速度矢量箭头
+        dx = p["v"] * np.cos(p["phi"]) * scale
+        dy = p["v"] * np.sin(p["phi"]) * scale
+        ax.arrow(p["x"], p["y"], dx, dy, head_width=300, head_length=500,
+                 fc=p["color"], ec=p["color"], zorder=3)
+
+    # 绘制平台间的信息流/关系连线
+    bbox_msg = dict(boxstyle="round,pad=0.2", fc="white", ec="none", alpha=0.8)
+
+    # 1. 预警机 -> 制导无人机 (目标粗略信息推送)
+    p_det = platforms["Detector(预警机)"]
+    p_gui = platforms["Guider(制导机)"]
+    ax.plot([p_det["x"], p_gui["x"]], [p_det["y"], p_gui["y"]], color="gray", linestyle="--", alpha=0.7)
+    ax.text((p_det["x"]+p_gui["x"])/2, (p_det["y"]+p_gui["y"])/2,
+            "目标粗略信息推送", color="gray", ha="center", va="center", fontsize=10, bbox=bbox_msg)
+
+    # 2. 制导无人机 -> 发射机 (高精度目标指示)
+    p_lau = platforms["Launcher(发射机)"]
+    ax.plot([p_gui["x"], p_lau["x"]], [p_gui["y"], p_lau["y"]], color="blue", linestyle="--", alpha=0.7)
+    ax.text((p_gui["x"]+p_lau["x"])/2-10000, (p_gui["y"]+p_lau["y"])/2,
+            "高精度目标指示", color="blue", ha="center", va="center", fontsize=10, bbox=bbox_msg)
+
+    # 3. 发射机 -> 目标 (预计导弹发射)
+    p_tgt = platforms["Target(目标)"]
+    ax.plot([p_lau["x"], p_tgt["x"]], [p_lau["y"], p_tgt["y"]], color="red", linestyle="-.", alpha=0.5)
+    ax.text((p_lau["x"]+p_tgt["x"])/2+6000, (p_lau["y"]+p_tgt["y"])/2-2000,
+            "预计导弹发射", color="red", ha="center", va="center", fontsize=10, bbox=bbox_msg)
+
+    # 图表设置
+    ax.set_xlabel('X 轴 (m)')
+    ax.set_ylabel('Y 轴 (m)')
+    ax.set_title('编队协同作战初始态势图', fontsize=14)
+    ax.grid(True, linestyle=':', alpha=0.6)
+    ax.legend(loc='upper left')
+
+    # 调整坐标轴比例避免畸变
+    ax.axis('auto')
+    # 保存结果
+    save_path = "ANOVA_experiment_results/initial_situation_2d.png"
+    plt.savefig(save_path, dpi=1000, bbox_inches='tight')
+    print(f">> 二维初始态势图已保存至: {save_path}")
+    plt.close()
+
+
 if __name__ == "__main__":
     print("==========================================================================")
     print(" L32 (4^7) 预警机协同中制导截获概率 正交实验")
     print(" 包含 7 因素：雷达测距, 雷达测角, 载机INS, 弹载INS, 协同飞机间态势, 数据链时延, 初始对准失准角")
     print("==========================================================================")
-    seed= 40 # 随机种子
+    seed= 44 # 随机种子
     results_P = []
-    MONTE_CARLO_N = 2000  # 每组蒙特卡洛仿真次数
+    MONTE_CARLO_N = 5000  # 每组蒙特卡洛仿真次数
+    MONTE_CARLO_N = 100  # 每组蒙特卡洛仿真次数
 
-    save_dir = "ANOVA_experiment_results"
+    base_workspace = os.path.dirname(os.path.abspath(__file__))
+    save_dir = os.path.join(base_workspace, "ANOVA_experiment_results")
+    tacview_dir = os.path.join(save_dir, "Tacview_Trajectories")
     if not os.path.exists(save_dir):
-        os.makedirs(save_dir)
+        os.makedirs(save_dir, exist_ok=True)
+    if not os.path.exists(tacview_dir):
+        os.makedirs(tacview_dir, exist_ok=True)
+
+    # 提取与试射一致的参数状态
+    geometry_params = ERROR_LEVELS["E_FormationGeometry"][1]
+    draw_initial_situation_2d(guider_x=geometry_params["det_x"], guider_y=geometry_params["det_y"])
+
     if not run_test_shot(): # 进行试射，确保理想状态下弹道能命中目标
         sys.exit(0)
 
@@ -479,6 +611,65 @@ if __name__ == "__main__":
         row_seed = seed + idx
         p_acq = run_monte_carlo(row, dt = 0.1, num_simulations=MONTE_CARLO_N, base_seed=row_seed)
         results_P.append(p_acq)
+        
+        # 挑选一次成功截获的弹道保存为CSV以供Tacview回放
+        if p_acq > 0:
+            target_seed = row_seed
+            attempts = 0
+            while attempts < 100:
+                params = (
+                    ERROR_LEVELS["A_GuiderRadarDist"][row[0]], ERROR_LEVELS["B_GuiderRadarAngle"][row[1]],
+                    ERROR_LEVELS["C_PlaneINS"][row[2]], ERROR_LEVELS["D_MissileINS"][row[3]],
+                    ERROR_LEVELS["E_FormationGeometry"][row[4]], ERROR_LEVELS["F_DatalinkDelay"][row[5]],
+                    ERROR_LEVELS["G_TransferAlignErr"][row[6]]
+                )
+                acq, traj_data, t_sum, miss = run_single_simulation(params, dt=0.1, is_test=False, seed=target_seed, record_traj=True)
+                if acq:
+                    acmi_path = os.path.join(tacview_dir, f"Exp_{idx+1:02d}_Trajectory.acmi")
+                    
+                    # 确保写入文件前，父级目录绝对存在
+                    if not os.path.exists(os.path.dirname(acmi_path)):
+                        os.makedirs(os.path.dirname(acmi_path), exist_ok=True)
+                        
+                    with open(acmi_path, mode='w', encoding='utf-8') as f:
+                        f.write("FileType=text/acmi/tacview\n")
+                        f.write("FileVersion=2.1\n")
+                        f.write("0,ReferenceTime=2026-06-01T12:00:00Z\n")
+                        
+                        missile_spawned = False
+                        factor = 111320.0 # 局部指角坐标(米)转经纬度的粗略缩放比例
+                        
+                        for i in range(len(traj_data["time"])):
+                            t_val = traj_data["time"][i]
+                            f.write(f"#{t_val:.2f}\n")
+                            
+                            tx, ty, tz = traj_data["target_x"][i], traj_data["target_y"][i], traj_data["target_z"][i]
+                            gx, gy, gz = traj_data["guider_x"][i], traj_data["guider_y"][i], traj_data["guider_z"][i]
+                            lx, ly, lz = traj_data["launcher_x"][i], traj_data["launcher_y"][i], traj_data["launcher_z"][i]
+                            dx, dy, dz = traj_data["detector_x"][i], traj_data["detector_y"][i], traj_data["detector_z"][i]
+                            mx, my, mz = traj_data["missile_x"][i], traj_data["missile_y"][i], traj_data["missile_z"][i]
+                            
+                            if i == 0:
+                                f.write(f"101,T={tx/factor:.6f}|{ty/factor:.6f}|{tz:.1f},Name=Target,Type=Air+FixedWing,Color=Red\n")
+                                f.write(f"103,T={gx/factor:.6f}|{gy/factor:.6f}|{gz:.1f},Name=Guider,Type=Air+FixedWing,Color=Violet\n")
+                                f.write(f"104,T={lx/factor:.6f}|{ly/factor:.6f}|{lz:.1f},Name=Launcher,Type=Air+FixedWing,Color=Orange\n")
+                                f.write(f"105,T={dx/factor:.6f}|{dy/factor:.6f}|{dz:.1f},Name=Detector,Type=Air+FixedWing,Color=Green\n")
+                            else:
+                                f.write(f"101,T={tx/factor:.6f}|{ty/factor:.6f}|{tz:.1f}\n")
+                                f.write(f"103,T={gx/factor:.6f}|{gy/factor:.6f}|{gz:.1f}\n")
+                                f.write(f"104,T={lx/factor:.6f}|{ly/factor:.6f}|{lz:.1f}\n")
+                                f.write(f"105,T={dx/factor:.6f}|{dy/factor:.6f}|{dz:.1f}\n")
+                            
+                            if not np.isnan(mx):
+                                if not missile_spawned:
+                                    f.write(f"102,T={mx/factor:.6f}|{my/factor:.6f}|{mz:.1f},Name=Missile,Type=Weapon+Missile,Color=Blue\n")
+                                    missile_spawned = True
+                                else:
+                                    f.write(f"102,T={mx/factor:.6f}|{my/factor:.6f}|{mz:.1f}\n")
+                    break
+                target_seed += 1001
+                attempts += 1
+
         elapsed_time = time.time() - start_time
         
         # 更新进度条

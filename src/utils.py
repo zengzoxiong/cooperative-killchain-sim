@@ -124,15 +124,15 @@ ERROR_LEVELS = {
         4: {"sigma_az_deg": 0.4, "sigma_el_deg": 0.4}
     },
     "C_PlaneINS": {
-        1: {"init_pos_err": 5.0, "init_vel_err": 0.2, "init_angle_err_deg": 0.02,
+        1: {"init_pos_err": 0.0, "init_vel_err": 0.5, "init_angle_err_deg": 0.05,
             "bias_acc": 0.001, "noise_acc": 0.002, "bias_gyro_deg": 0.0002, "noise_gyro_deg": 0.0005,
             "scale_acc": 50e-6, "scale_gyro": 50e-6},
 
-        2: {"init_pos_err": 10.0, "init_vel_err": 0.5, "init_angle_err_deg": 0.05,
+        2: {"init_pos_err": 10.0, "init_vel_err": 1.0, "init_angle_err_deg": 0.1,
             "bias_acc": 0.002, "noise_acc": 0.003, "bias_gyro_deg": 0.0005, "noise_gyro_deg": 0.001,
             "scale_acc": 100e-6, "scale_gyro": 100e-6},
 
-        3: {"init_pos_err": 20.0, "init_vel_err": 1.0, "init_angle_err_deg": 0.1,
+        3: {"init_pos_err": 20.0, "init_vel_err": 1.5, "init_angle_err_deg": 0.15,
             "bias_acc": 0.005, "noise_acc": 0.005, "bias_gyro_deg": 0.001, "noise_gyro_deg": 0.002,
             "scale_acc": 300e-6, "scale_gyro": 300e-6},
 
@@ -141,20 +141,16 @@ ERROR_LEVELS = {
             "scale_acc": 500e-6, "scale_gyro": 500e-6}
     },
     "D_MissileINS": {
-        1: {"init_pos_err": 10.0, "init_vel_err": 0.5, "init_angle_err_deg": 0.05,
-            "bias_acc": 0.002, "noise_acc": 0.003, "bias_gyro_deg": 0.0005, "noise_gyro_deg": 0.001,
+        1: {"bias_acc": 0.002, "noise_acc": 0.003, "bias_gyro_deg": 0.0005, "noise_gyro_deg": 0.001,
             "scale_acc": 300e-6, "scale_gyro": 300e-6},
 
-        2: {"init_pos_err": 30.0, "init_vel_err": 2.0, "init_angle_err_deg": 0.2,
-            "bias_acc": 0.01,  "noise_acc": 0.01,  "bias_gyro_deg": 0.005,  "noise_gyro_deg": 0.005,
+        2: {"bias_acc": 0.01,  "noise_acc": 0.01,  "bias_gyro_deg": 0.005,  "noise_gyro_deg": 0.005,
             "scale_acc": 1000e-6, "scale_gyro": 1000e-6},
 
-        3: {"init_pos_err": 50.0, "init_vel_err": 5.0, "init_angle_err_deg": 0.5,
-            "bias_acc": 0.03,  "noise_acc": 0.04,  "bias_gyro_deg": 0.01,   "noise_gyro_deg": 0.015,
+        3: {"bias_acc": 0.03,  "noise_acc": 0.04,  "bias_gyro_deg": 0.01,   "noise_gyro_deg": 0.015,
             "scale_acc": 3000e-6, "scale_gyro": 3000e-6},
 
-        4: {"init_pos_err": 100.0, "init_vel_err": 10.0, "init_angle_err_deg": 1.0,
-            "bias_acc": 0.06,  "noise_acc": 0.08,  "bias_gyro_deg": 0.02,   "noise_gyro_deg": 0.03,
+        4: {"bias_acc": 0.06,  "noise_acc": 0.08,  "bias_gyro_deg": 0.02,   "noise_gyro_deg": 0.03,
             "scale_acc": 5000e-6, "scale_gyro": 5000e-6}
     },
     "E_FormationGeometry": {

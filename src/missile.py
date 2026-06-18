@@ -1,8 +1,8 @@
 import numpy as np   # 用于数学计算
 from scipy.integrate import odeint  # 用于求解常微分方程的初始值问题
-from utils import normalize_radian, ObjectState, obj_to_vector
-from sensors import INSErrorModel
-from datalink import DataLinkPackage
+from src.utils import normalize_radian, ObjectState, obj_to_vector
+from src.sensors import INSErrorModel
+from src.datalink import DataLinkPackage
 
 class Missile(object):
     """
@@ -11,6 +11,9 @@ class Missile(object):
     """
     seeker_activation_distance = 6000.0  # 导引头开机/截获距离 (m)
     fov_max_deg = 3  # 导引头最大视场角的一半 (半锥角 alpha_FOV_max) / 固定瞬时视场，单位：度
+
+    # 物理常数
+    g = 9.81  # 重力加速度 m/s^2
 
     def __init__(self, state:ObjectState, time_step: float):
         """
@@ -24,9 +27,6 @@ class Missile(object):
         self.theta = state.theta
         self.phi = state.phi
         self.time_step = time_step
-
-        # 物理常数
-        self.g = 9.81  # 重力加速度 m/s^2
 
         # 速度约束
         self.v_min = 100  # 导弹飞行的最小速度 (m/s)
@@ -95,9 +95,9 @@ class Missile(object):
         dx = v * np.cos(theta) * np.cos(phi)  # 导弹在坐标系中的横坐标
         dy = v * np.cos(theta) * np.sin(phi)  # 导弹在坐标系中的纵坐标
         dz = -v * np.sin(theta)  # 导弹在坐标系中的竖坐标
-        dv = self.g * ((pm - qm) / gm - np.sin(theta)) # 导弹飞行速度
-        d_theta = self.g / v * (n_mh - np.cos(theta)) # 俯仰角表示速度与水平面o-x-y之间的夹角
-        d_phi = self.g * n_mc / v / np.cos(theta)  # 航向角表示速度向量在o-x-y平面上的投影与oy轴之间的夹角
+        dv = Missile.g * ((pm - qm) / gm - np.sin(theta)) # 导弹飞行速度
+        d_theta = Missile.g / v * (n_mh - np.cos(theta)) # 俯仰角表示速度与水平面o-x-y之间的夹角
+        d_phi = Missile.g * n_mc / v / np.cos(theta)  # 航向角表示速度向量在o-x-y平面上的投影与oy轴之间的夹角
 
         return np.array([dx, dy, dz, dv, d_theta, d_phi])
 
@@ -131,9 +131,9 @@ class Missile(object):
         :return: 当前状态下导弹的重量(N)
         """
         if self.t_work_sum <= self.tw:  # 导弹飞行时间低于发动机的工作时间，持续消耗燃料
-            return (self.m0 - self.Gsec * self.t_work_sum) * self.g
+            return (self.m0 - self.Gsec * self.t_work_sum) * Missile.g
         else:   # 导弹飞行时间高于发动机的工作时间，不再消耗燃料
-            return (self.m0 - self.Gsec * self.tw) * self.g
+            return (self.m0 - self.Gsec * self.tw) * Missile.g
 
     def _qm(self):
         """
@@ -156,7 +156,7 @@ class Missile(object):
         # 解析视线矢量
         beta, d_beta, epsilon, d_epsilon, R= los_data
         # 计算理论过载
-        n_mc = self.K * self.hat_state[3] * np.cos(self.hat_state[4]) / self.g * (d_beta + np.tan(epsilon) * np.tan(epsilon + beta) * d_epsilon)
+        n_mc = self.K * self.hat_state[3] * np.cos(self.hat_state[4]) / Missile.g * (d_beta + np.tan(epsilon) * np.tan(epsilon + beta) * d_epsilon)
         # 输出过载逻辑限幅
         n_mc = np.clip(n_mc, -self.n_max, self.n_max)
         return n_mc
@@ -174,7 +174,7 @@ class Missile(object):
         # 解析视线矢量
         beta, d_beta, epsilon, d_epsilon, R= los_data
         # 计算理论过载
-        n_mh = (self.hat_state[3] * self.K * d_epsilon) / self.g / np.cos(epsilon + beta) + np.cos(self.hat_state[4])
+        n_mh = (self.hat_state[3] * self.K * d_epsilon) / Missile.g / np.cos(epsilon + beta) + np.cos(self.hat_state[4])
         # 输出过载逻辑限幅
         n_mh = np.clip(n_mh, -self.n_max, self.n_max)
         return n_mh

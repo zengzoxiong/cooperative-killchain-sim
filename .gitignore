@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+*.egg
+dist/
+build/
+*.whl
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Project temporary files
+.claude-temp/
+.claude-output/
+.pytest_cache/
+*.log
+
+# Experiment results (large files)
+GUI_experiment_results/
+ANOVA_experiment_results/
+experiment_results/
+draw_results/
+pool_error.log
+
+# Claude Code
+.claude/

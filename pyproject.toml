@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "npu-cooperative-guidance"
+version = "1.0.0"
+description = "编队协同空战杀伤链精度评估系统"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+
+dependencies = [
+    "numpy",
+    "matplotlib",
+    "scipy",
+    "pandas",
+    "seaborn",
+    "SALib",
+    "tqdm",
+    "openpyxl",
+]
+
+[tool.setuptools.packages.find]
+include = ["src*"]
